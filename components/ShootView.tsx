@@ -135,6 +135,13 @@ export default function ShootView(p: Props) {
 
   return (
     <main className="shoot">
+      <header className="hero">
+        <p className="eyebrow">Digital photobooth</p>
+        <h1>
+          Strike a <em>pose</em>.
+        </h1>
+        <p className="muted">Pick a layout and a look, then hit the shutter — we’ll count you in.</p>
+      </header>
       <section className="camera-col" aria-label="Camera">
         <div className="camera-card">
           <div className="camera-frame" data-facing={facing}>
@@ -163,6 +170,8 @@ export default function ShootView(p: Props) {
                 )}
               </div>
             )}
+            {cam === 'ready' && <span className="live"><i />LIVE</span>}
+            <span className="layout-tag">{p.retakeIndex !== null ? `Retake ${p.retakeIndex + 1}` : p.layout.name}</span>
             <div className="corner tl" /><div className="corner tr" /><div className="corner bl" /><div className="corner br" />
             {count !== null && <div className="countdown" key={`${active}-${count}`}>{count}</div>}
             {flash && <div className="flash" />}
@@ -200,14 +209,6 @@ export default function ShootView(p: Props) {
       </section>
 
       <aside className="panel" aria-label="Booth settings">
-        <div className="hero">
-          <p className="eyebrow">Digital photobooth</p>
-          <h1>
-            Strike a <em>pose</em>.
-          </h1>
-          <p className="muted">Pick a layout and a look, then hit the shutter — we’ll count you in.</p>
-        </div>
-
         {p.retakeIndex === null && (
           <div className="card">
             <h3>Layout</h3>

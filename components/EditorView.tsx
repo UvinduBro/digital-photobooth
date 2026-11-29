@@ -3,10 +3,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FILTERS, getFilter } from '@/lib/filters';
 import { applyFilterToPhoto } from '@/lib/image';
 import { LAYOUTS, LayoutDef } from '@/lib/layouts';
-import { buildStrip, PatternId, PlacedSticker } from '@/lib/strip';
+import { buildStrip, GRADIENTS, PatternId, PhotoStyle, PlacedSticker } from '@/lib/strip';
 import { StickerAsset, STICKER_PACKS } from '@/lib/stickers';
 import { saveStrip } from '@/lib/storage';
-import { BORDER_COLORS, Design } from '@/lib/types';
+import { BORDER_COLORS, Design, PRESETS } from '@/lib/types';
 
 interface Props {
   raw: string[];
@@ -26,8 +26,19 @@ type Tab = 'stickers' | 'style' | 'photos';
 const PATTERNS: { id: PatternId; label: string }[] = [
   { id: 'none', label: 'None' },
   { id: 'hearts', label: '♥ Hearts' },
+  { id: 'sparkle', label: '✧ Sparkle' },
   { id: 'stars', label: '✦ Stars' },
+  { id: 'flowers', label: '✿ Flowers' },
   { id: 'dots', label: '● Dots' },
+  { id: 'gingham', label: 'Gingham' },
+  { id: 'checker', label: 'Checker' },
+  { id: 'stripes', label: 'Stripes' },
+  { id: 'film', label: 'Film' },
+];
+const SHAPES: { id: PhotoStyle; label: string }[] = [
+  { id: 'square', label: 'Square' },
+  { id: 'soft', label: 'Soft' },
+  { id: 'round', label: 'Round' },
 ];
 
 let nextId = 1;
@@ -59,13 +70,13 @@ export default function EditorView(p: Props) {
     let stale = false;
     const t = setTimeout(async () => {
       const c = await buildStrip({
-        photos: filtered, layout: p.layout, border: design.border, pattern: design.pattern,
+        photos: filtered, layout: p.layout, border: design.border, pattern: design.pattern, photoStyle: design.photoStyle, matte: design.matte,
         caption: design.caption, showDate: design.showDate, stickers: [],
       });
       if (!stale) setPreview(c.toDataURL('image/png'));
     }, 60);
     return () => { stale = true; clearTimeout(t); };
-  }, [filtered, p.layout, design.border, design.pattern, design.caption, design.showDate]);
+  }, [filtered, p.layout, design.border, design.pattern, design.photoStyle, design.matte, design.caption, design.showDate]);
 
   useEffect(() => {
     fetch('/api/share').then(r => r.json()).then(j => setShareOk(Boolean(j.enabled))).catch(() => {});
@@ -137,7 +148,7 @@ export default function EditorView(p: Props) {
 
   const full = (scale = 2) =>
     buildStrip({
-      photos: filtered ?? p.raw, layout: p.layout, border: design.border, pattern: design.pattern,
+      photos: filtered ?? p.raw, layout: p.layout, border: design.border, pattern: design.pattern, photoStyle: design.photoStyle, matte: design.matte,
       caption: design.caption, showDate: design.showDate, stickers: design.stickers, scale,
     });
   const toBlob = (c: HTMLCanvasElement, type = 'image/png', q?: number) =>
@@ -228,6 +239,10 @@ export default function EditorView(p: Props) {
       </section>
 
       <aside className="panel editor-panel" aria-label="Editor">
+        <div className="editor-head">
+          <h2>Make it <em>yours</em></h2>
+          <p>Stickers, styles &amp; finishing touches.</p>
+        </div>
         <div className="tabs" role="tablist">
           {(['stickers', 'style', 'photos'] as Tab[]).map(t => (
             <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
@@ -269,14 +284,25 @@ export default function EditorView(p: Props) {
 
         {tab === 'style' && (
           <div className="tab-body">
+            <h3>Quick styles</h3>
+            <div className="chips scroll">
+              {PRESETS.map(x => (
+                <button key={x.name} className="chip small" onClick={() => p.onDesign(x.patch)}>{x.emoji} {x.name}</button>
+              ))}
+            </div>
             <h3>Border</h3>
             <div className="swatches">
+              {GRADIENTS.map(g => (
+                <button key={g.id} className="swatch" title={g.name} aria-label={g.name}
+                  style={{ background: `linear-gradient(135deg, ${g.stops.join(',')})` }}
+                  aria-pressed={design.border === g.id} onClick={() => p.onDesign({ border: g.id })} />
+              ))}
               {BORDER_COLORS.map(c => (
                 <button key={c.value} className="swatch" style={{ background: c.value }} aria-label={c.name} title={c.name}
                   aria-pressed={design.border.toLowerCase() === c.value} onClick={() => p.onDesign({ border: c.value })} />
               ))}
               <label className="swatch custom" title="Custom colour">
-                <input type="color" value={design.border} onChange={e => p.onDesign({ border: e.target.value })} aria-label="Custom border colour" />+
+                <input type="color" value={design.border.startsWith('#') ? design.border : '#ffffff'} onChange={e => p.onDesign({ border: e.target.value })} aria-label="Custom border colour" />+
               </label>
             </div>
             <h3>Pattern</h3>
@@ -285,6 +311,13 @@ export default function EditorView(p: Props) {
                 <button key={x.id} className="chip small" aria-pressed={design.pattern === x.id} onClick={() => p.onDesign({ pattern: x.id })}>{x.label}</button>
               ))}
             </div>
+            <h3>Photo shape</h3>
+            <div className="segmented" role="group" aria-label="Photo shape">
+              {SHAPES.map(x => (
+                <button key={x.id} aria-pressed={design.photoStyle === x.id} onClick={() => p.onDesign({ photoStyle: x.id })}>{x.label}</button>
+              ))}
+            </div>
+            <label className="check"><input type="checkbox" checked={design.matte} onChange={e => p.onDesign({ matte: e.target.checked })} /> White photo frame</label>
             <h3>Caption</h3>
             <input className="text-input" placeholder="Add a caption…" maxLength={32} value={design.caption} onChange={e => p.onDesign({ caption: e.target.value })} />
             <label className="check"><input type="checkbox" checked={design.showDate} onChange={e => p.onDesign({ showDate: e.target.checked })} /> Show today’s date</label>

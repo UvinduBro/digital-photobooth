@@ -155,11 +155,40 @@ function dreamyGlow(ctx: CanvasRenderingContext2D, W: number, H: number) {
   softGlow(ctx, W, H, 0.6);
 }
 
+function filmFade(ctx: CanvasRenderingContext2D, W: number, H: number) {
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
+    d[i] = clamp(d[i] * 0.88 + 34 + (lum > 128 ? 6 : 0));
+    d[i + 1] = clamp(d[i + 1] * 0.86 + 30);
+    d[i + 2] = clamp(d[i + 2] * 0.8 + 34);
+  }
+  vignette(d, W, H, 0.3);
+  grain(d, 18);
+  ctx.putImageData(img, 0, 0);
+}
+
+function coolCrush(ctx: CanvasRenderingContext2D, W: number, H: number) {
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = clamp((d[i] - 128) * 1.1 + 120);
+    d[i + 1] = clamp((d[i + 1] - 128) * 1.1 + 134);
+    d[i + 2] = clamp((d[i + 2] - 128) * 1.1 + 150 + 14);
+  }
+  grain(d, 8);
+  ctx.putImageData(img, 0, 0);
+  softGlow(ctx, W, H, 0.25);
+}
+
 export const FILTERS: FilterDef[] = [
   { id: 'natural', name: 'Natural', css: 'none', swatch: ['#e8e8e8', '#9a9a9a'], apply: () => {} },
   { id: 'bubblegum', name: 'Bubblegum', css: 'saturate(1.15) brightness(1.08) sepia(.25) hue-rotate(-32deg) contrast(.96)', swatch: ['#ffd1ea', '#ff6fb5'], apply: bubblegum },
   { id: 'lavender', name: 'Lavender', css: 'saturate(1.05) brightness(1.06) sepia(.2) hue-rotate(228deg)', swatch: ['#e3d6ff', '#9b7bf5'], apply: lavenderHaze },
   { id: 'glow', name: 'Soft glow', css: 'brightness(1.1) contrast(.92) saturate(1.1)', swatch: ['#fff3e8', '#ffc2a8'], apply: dreamyGlow },
+  { id: 'film', name: 'Film fade', css: 'sepia(.25) saturate(.85) contrast(.92) brightness(1.06)', swatch: ['#f1e2cf', '#a98c6e'], apply: filmFade },
+  { id: 'cool', name: 'Cool crush', css: 'saturate(1.05) hue-rotate(160deg) brightness(1.05) contrast(1.05) sepia(.15)', swatch: ['#cfe9ff', '#5b8fd6'], apply: coolCrush },
   { id: 'blue', name: 'Blue halftone', css: 'grayscale(1) contrast(1.25) sepia(1) hue-rotate(185deg) saturate(3.2)', swatch: ['#c0caff', '#1a1f6e'], apply: blueHalftone },
   { id: 'gold', name: 'Warm gold', css: 'sepia(.7) saturate(1.7) contrast(1.1)', swatch: ['#ffe9a8', '#c98a00'], apply: warmGold },
   { id: 'noir', name: 'Noir', css: 'grayscale(1) contrast(1.3)', swatch: ['#d9d9d9', '#1a1a1a'], apply: noir },

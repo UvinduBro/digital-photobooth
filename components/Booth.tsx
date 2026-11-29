@@ -9,7 +9,7 @@ import { getLayout } from '@/lib/layouts';
 import { getTheme } from '@/lib/themes';
 import { Design } from '@/lib/types';
 
-const blankDesign = (border: string): Design => ({ border, pattern: 'none', caption: '', showDate: false, stickers: [] });
+const blankDesign = (border: string): Design => ({ border, pattern: 'none', photoStyle: 'soft', matte: false, caption: '', showDate: false, stickers: [] });
 
 export default function Booth() {
   const [themeId, setThemeId] = useState('bubblegum');
@@ -72,19 +72,16 @@ export default function Booth() {
   return (
     <div className="app">
       <Decor glyphs={theme.decor} />
-      <header className="topbar">
-        <div className="brand">
-          <span className="logo" aria-hidden="true">{theme.girly ? '♥' : '◉'}</span>
-          <span>photobooth</span>
-        </div>
-        <nav className="top-actions">
-          <button className="pill" onClick={() => setThemeOpen(true)}>
-            <span className="dot" style={{ background: `linear-gradient(135deg, ${theme.swatch[0]}, ${theme.swatch[1]})` }} />
-            <span className="pill-label">{theme.name}</span>
-          </button>
-          <button className="pill" onClick={() => setGalleryOpen(true)}>🖼<span className="pill-label"> Gallery</span></button>
-        </nav>
-      </header>
+      <div className="float-btns">
+        <button className="fab" onClick={() => setThemeOpen(true)} aria-label={`Theme: ${theme.name}`}>
+          <span className="fab-dot" style={{ background: `linear-gradient(135deg, ${theme.swatch[0]}, ${theme.swatch[1]})` }} />
+          <span className="fab-label">{theme.name}</span>
+        </button>
+        <button className="fab" onClick={() => setGalleryOpen(true)} aria-label="Open gallery">
+          <span aria-hidden="true">❀</span>
+          <span className="fab-label">Gallery</span>
+        </button>
+      </div>
 
       {inEditor ? (
         <EditorView
